@@ -1,0 +1,16 @@
+# Two small Linux machines on one private network.
+services:
+  router:
+    build: .
+    hostname: router
+    init: true
+    cap_add: [NET_ADMIN] # needed to add delay
+    volumes: ["..:/lab"] # the whole repo, so certificates and code are visible
+    command: sleep infinity
+  collector:
+    build: .
+    hostname: collector
+    init: true
+    cap_add: [NET_ADMIN]
+    volumes: ["..:/lab"]
+    command: sleep infinity
