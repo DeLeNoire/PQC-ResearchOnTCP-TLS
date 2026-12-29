@@ -1,0 +1,93 @@
+package main
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/ecdh"
+	"crypto/ed25519"
+	"crypto/rand"
+	"fmt"
+	"io"
+	"net"
+	"os"
+)
+
+func main() {
+	// ---------------- 1. CONNECT: dial the router (block 01) ----------------
+	conn, err := net.Dial("tcp", "127.0.0.1:9339")
+	if err != nil {
+		panic(err)
+	}
+	defer conn.Close()
+
+	// ---------------- 2. EPHEMERAL KEY: new for this connection (block 03) ----------------
+	curve := ecdh.X25519()
+	priv, err := curve.GenerateKey(rand.Reader)
+	if err != nil {
+		panic(err)
+	}
+	myPub := priv.PublicKey().Bytes()
+
+	// ---------------- 3. SEND A: my public key (block 03) ----------------
+	conn.Write(myPub)
+
+	// ---------------- 4. RECEIVE B + SIGNATURE: 32 + 64 bytes (block 04) ----------------
+	peerBytes := make([]byte, 32)
+	_, err = io.ReadFull(conn, peerBytes)
+	if err != nil {
+		panic(err)
+	}
+	signature := make([]byte, 64)
+	_, err = io.ReadFull(conn, signature)
+	if err != nil {
+		panic(err)
+	}
+
+	// ---------------- 5. VERIFY: did the real router sign A,B? (block 04) ----------------
+	routerPub, err := os.ReadFile("4-Signatures/Collector/router.pub")
+	if err != nil {
+		panic(err)
+	}
+	transcript := append(myPub, peerBytes...) // A then B, same order as the router
+	if !ed25519.Verify(routerPub, transcript, signature) {
+		panic("this is not the router")
+	}
+
+	// ---------------- 6. SHARED SECRET: my private + their public (block 03) ----------------
+	peerPub, err := curve.NewPublicKey(peerBytes)
+	if err != nil {
+		panic(err)
+	}
+	key, err := priv.ECDH(peerPub)
+	if err != nil {
+		panic(err)
+	}
+
+	// ---------------- 7. CIPHER: AES-GCM using that secret (block 02) ----------------
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		panic(err)
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		panic(err)
+	}
+
+	// ---------------- 8. SEND REQUEST: new nonce, seal (block 02) ----------------
+	nonce := make([]byte, 12)
+	rand.Read(nonce)
+	sealed := gcm.Seal(nil, nonce, []byte("get-optical-power"), nil)
+	conn.Write(append(nonce, sealed...))
+
+	// ---------------- 9. RECEIVE REPLY: split, check tag, open (block 02) ----------------
+	buf := make([]byte, 1024)
+	n, err := conn.Read(buf)
+	if err != nil {
+		panic(err)
+	}
+	opened, err := gcm.Open(nil, buf[:12], buf[12:n], nil)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println("collector got:", string(opened))
+}

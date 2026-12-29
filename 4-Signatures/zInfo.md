@@ -15,3 +15,6 @@ collector                                    router (holds router.key)
    | check with router.pub
    | good: carry on     
      bad: stop
+
+
+The ED25519 actual maths and concepts : 

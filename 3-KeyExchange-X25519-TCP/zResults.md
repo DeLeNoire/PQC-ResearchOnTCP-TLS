@@ -25,6 +25,9 @@ No proof of who sent the public key	                                        sign
 Even with signatures, whose signing key is it?	                            certificates
 Raw secret used directly as the key, same key both ways	                    HKDF
 Old messages could be replayed within a session	                            TLS, which counts records
-A quantum computer can work out the secret from the recorded public keys	ML-KEM
+A quantum computer can work out the secret from the recorded public keys	  ML-KEM
+
+
+post Quantum algo for the replacement of the x25519 ---> ML-KEM
 
 

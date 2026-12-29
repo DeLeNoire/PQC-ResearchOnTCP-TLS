@@ -1,0 +1,46 @@
+
+
+pointers to run the same later.
+keygen first to have the .pub in the collector and the .key for the router
+then running the router and collector tcp connections.
+
+
+FakeScenario :
+
+shreyas@shreyass-MacBook-Pro QuantumResearchTLS % go run 4-Signatures/Collector/A_collector.go
+panic: this is not the router
+
+goroutine 1 [running]:
+main.main()
+        /Users/shreyas/QuantumResearchTLS/4-Signatures/Collector/A_collector.go:53 +0x580
+exit status 2
+shreyas@shreyass-MacBook-Pro QuantumResearchTLS % 
+
+
+
+|                       |     Good router       |      Fake router       |
+|-----------------------|-----------------------|------------------------|
+| Data packets (bytes)  | 32, 96, 45, 49        | 32, 96                 |
+| Collector printed     | optical-power=-3.2dBm | this is not the router |
+| Router printed        | get-optical-power     | EOF                    |
+| Capture | good.pcapng | fake-router.pcapng    |
+
+
+the data packets --> 
+
+block 03-onlyKeyExchange   router sends  [ B: 32 ]                      Len=32
+block 04-withSignatures    router sends  [ B: 32 ][ signature: 64 ]     Len=96
+                                                   ^^^^^^^^^^^^^^^
+                                                    the extra 64
+
+
+- Signature cost: 64 bytes, router to collector only
+- Round trips before the first encrypted message: 1, same as block 03-KeyExchange
+- Request sent to the fake router: none
+
+
+The fake router's packet is also 96 bytes, because it sends a real signature, just made with the wrong key. 
+the size can't tell you which one is fake.
+
+
+The signature algo for the quantum based is -----> ML-DSA

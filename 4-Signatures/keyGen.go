@@ -15,7 +15,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	err = os.WriteFile("4-Signatures/Router/router.pub", pub, 0644)
+	err = os.WriteFile("4-Signatures/Collector/router.pub", pub, 0644)
 	if err != nil {
 		panic(err)
 	}
